@@ -50,7 +50,7 @@ Pick where views run, then the platform.
 | --- | --- | --- |
 | Good for | Changing screens without an app update; several devices sharing a view's state; no runtime in the app | Offline use; instant taps; nothing leaving the phone |
 | SwiftUI | `Ulana` package, `ServerSession` | `UlanaLocal` package, `LocalSession` |
-| React Native | `@zobeli/ulana-react-native`, `useServerView` | Not yet |
+| React Native | `@zobeli/ulana-react-native`, `useServerView` | `@zobeli/ulana-react-native-local`, `useLocalSession` (iOS and Android, in a development build) |
 | Server | `ulana` Rust crate, or `ulana serve` | — |
 
 ### SwiftUI
@@ -91,7 +91,7 @@ export function CounterScreen() {
 }
 ```
 
-Guide: [docs/react-native.md](docs/react-native.md): your theme, your own blocks and icons, host actions, and drawing frames you got some other way.
+Guide: [docs/react-native.md](docs/react-native.md): your theme, your own blocks and icons, host actions, drawing frames you got some other way, and running views on the device with `@zobeli/ulana-react-native-local`.
 
 ### Your server (Rust)
 
@@ -135,7 +135,7 @@ Give the model [`spec/ulana.md`](spec/ulana.md), the current script, the data it
 | --- | --- |
 | [spec/ulana.md](spec/ulana.md) | The view API: every block, token, and pattern. Written to go into a prompt. |
 | [docs/swift.md](docs/swift.md) | SwiftUI: install, server and on-device sessions, theme, your own blocks. |
-| [docs/react-native.md](docs/react-native.md) | React Native and Expo: install, `UlanaServerView`, hooks, theme, icons, your own blocks. |
+| [docs/react-native.md](docs/react-native.md) | React Native and Expo: install, `UlanaServerView`, views on the device, hooks, theme, icons, your own blocks. |
 | [docs/rust.md](docs/rust.md) | Running views in your own server: `View`, `Host`, `Limits`, state, errors. |
 | [docs/models.md](docs/models.md) | Letting a model write views: prompt, repair loop, safety. |
 | [docs/protocol.md](docs/protocol.md) | The frame format and the `ulana serve` HTTP API. |
@@ -149,9 +149,11 @@ Give the model [`spec/ulana.md`](spec/ulana.md), the current script, the data it
 | [`crates/ulana`](crates/ulana) | The Rust library: blocks, checker, and the sandboxed Luau runtime (through [mlua](https://github.com/mlua-rs/mlua)). |
 | [`crates/ulana-cli`](crates/ulana-cli) | `ulana render`, `ulana check`, `ulana serve`, `ulana schema`. |
 | [`crates/ulana-ffi`](crates/ulana-ffi) | A C interface to the runtime, built into `UlanaCore.xcframework` by `scripts/build-xcframework.sh`. |
+| [`crates/ulana-jni`](crates/ulana-jni) | JNI bindings over the C interface, built for Android by `scripts/build-android.sh`. |
 | [`Package.swift`](Package.swift), [`packages/swift`](packages/swift) | The `Ulana` Swift package. |
 | [`packages/swift-local`](packages/swift-local) | The `UlanaLocal` Swift package (views on the device). |
 | [`packages/react-native`](packages/react-native) | `@zobeli/ulana-react-native`. |
+| [`packages/react-native-local`](packages/react-native-local) | `@zobeli/ulana-react-native-local`, an Expo module that runs views on the device. |
 | [`spec`](spec) | The view API and the frame's JSON Schema, generated from the Rust types. |
 | [`examples/views`](examples/views) | Example views: counter, to-do list, agenda, weather. |
 | [`examples/expo`](examples/expo), [`examples/ios`](examples/ios) | Example apps. |
@@ -159,7 +161,7 @@ Give the model [`spec/ulana.md`](spec/ulana.md), the current script, the data it
 ## Not yet
 
 - A prebuilt `UlanaCore.xcframework` with each release, so `UlanaLocal` installs by URL (until then it needs a clone and `scripts/build-xcframework.sh`).
-- Running views on the device on Android and on the web (WebAssembly).
+- Running views on the device on the web (WebAssembly), and in Expo Go.
 - A stable identity per block, so changes can animate; navigation between screens.
 
 ## License

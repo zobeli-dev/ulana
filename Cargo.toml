@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ulana", "crates/ulana-cli", "crates/ulana-ffi"]
+members = ["crates/ulana", "crates/ulana-cli", "crates/ulana-ffi", "crates/ulana-jni"]
 
 [workspace.package]
 version = "0.1.0"

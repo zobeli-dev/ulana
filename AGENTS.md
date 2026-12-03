@@ -15,7 +15,9 @@ Luau scripts that draw native UI. Read [README.md](README.md) for what it is, [s
 | `crates/ulana-cli/src/main.rs` | The `ulana` binary: `render`, `check`, `serve`, `schema`. |
 | `crates/ulana-cli/src/serve.rs` | `ulana serve`: one thread owns every view, rescans the folder every 250 ms, and answers long polls when a view's revision moves. |
 | `packages/react-native` | The renderer. `src/types.ts` mirrors `block.rs` by hand; `test/sync.test.ts` fails when they drift. `src/server.tsx` has `useServerView`, `useServerViews`, and `UlanaServerView`, which speak the `ulana serve` protocol. |
-| `crates/ulana-ffi` | The C interface (`include/ulana.h`): JSON in, `{"ok"}` or `{"error"}` out, panics caught. `scripts/build-xcframework.sh` builds it for iPhone, the simulator, and macOS into `packages/swift-local/UlanaCore.xcframework` (not committed). |
+| `crates/ulana-ffi` | The C interface (`include/ulana.h`): JSON in, `{"ok"}` or `{"error"}` out, panics caught. `scripts/build-xcframework.sh` builds it for iPhone, the simulator, and macOS into `packages/swift-local/UlanaCore.xcframework` and `packages/react-native-local/ios` (not committed). |
+| `crates/ulana-jni` | JNI functions over the C interface, for Android (`dev.zobeli.ulana.local.UlanaNative`). `scripts/build-android.sh` builds it with cargo-ndk into `packages/react-native-local/android/src/main/jniLibs` (not committed). Its cdylib also exports the C functions, which the local package's tests load with `bun:ffi`. |
+| `packages/react-native-local` | `@zobeli/ulana-react-native-local`, an Expo module (`ios/UlanaLocalModule.swift`, `android/…/UlanaLocalModule.kt`) that runs views on the device. Both modules pass the runtime's JSON envelopes through to `src/LocalView.ts`; `src/LocalSession.ts` mirrors Swift's `LocalSession`; `metro.js` lets an app import `.luau` files. |
 | `Package.swift`, `packages/swift` | The `Ulana` Swift package, at the repository root so SwiftPM can add it by URL. `Frame.swift` mirrors `block.rs` by hand, `UlanaView.swift` draws with SwiftUI, `Session.swift` has `ServerSession`, `UlanaSessionView.swift` draws any session. `Tests/UlanaTests/SchemaTests.swift` fails when the Swift types drift from the schema. |
 | `packages/swift-local` | The `UlanaLocal` Swift package: `LocalView` over the C interface and `LocalSession`. It depends on the root package by path and on `UlanaCore.xcframework` (built, not committed). It is a separate package so `Ulana` never depends on a file that may be missing. |
 | `examples/ios` | SwiftUI example app, generated with XcodeGen from `project.yml` (the `.xcodeproj` is not committed). |
@@ -24,6 +26,7 @@ Luau scripts that draw native UI. Read [README.md](README.md) for what it is, [s
 | `examples/expo` | The example app. A Bun workspace with `packages/*`, so there is one copy of React; install from the root. |
 | `examples/expo/src/ai.ts` | Asks the OpenRouter model for a new script (`changeView`): the prompt, the answer split into a sentence and a script, and the repair loop. `test/change.test.ts` covers it with a fake `fetch`; `test/e2e.live.ts` is a real run, not part of `bun test`. |
 | `examples/expo/src/Chat.tsx` | The chat panel: connect a key (`keyStore.ts`), ask, undo. |
+| `examples/expo/src/device.ts` | The views the example runs on the device in a development build (the Device switch), imported from `examples/views`. |
 | `spec/frame.schema.json` | Generated. `ULANA_BLESS=1 cargo test -p ulana --test schema` rewrites it. |
 
 ## Rules
@@ -41,9 +44,11 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 swift test
 scripts/build-xcframework.sh && (cd packages/swift-local && swift test)
+scripts/build-android.sh
 (cd examples/ios && xcodegen && xcodebuild -project UlanaExample.xcodeproj -scheme UlanaExample -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build)
 bun install
 (cd packages/react-native && bun run typecheck && bun test)
+(cd packages/react-native-local && bun run typecheck && bun test)
 (cd examples/expo && bun run typecheck && bun test && CI=1 bunx expo export --platform ios --platform web --output-dir /tmp/ulana-export)
 ```
 

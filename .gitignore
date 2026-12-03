@@ -14,3 +14,11 @@ packages/swift-local/.swiftpm/
 examples/ios/*.xcodeproj/
 examples/ios/build/
 examples/ios/Info.plist
+
+# Built by scripts/build-xcframework.sh and scripts/build-android.sh
+packages/react-native-local/ios/UlanaCore.xcframework/
+packages/react-native-local/android/src/main/jniLibs/
+packages/react-native-local/android/build/
+# Made by npx expo prebuild / expo run
+examples/expo/ios/
+examples/expo/android/

@@ -1,0 +1,61 @@
+{
+  "name": "@zobeli/ulana-react-native-local",
+  "version": "0.1.0",
+  "description": "Run Ulana views on the device in React Native: the Rust runtime with Luau, the same sandbox and checks as on a server.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zobeli-dev/ulana.git",
+    "directory": "packages/react-native-local"
+  },
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "files": [
+    "src",
+    "luau.d.ts",
+    "metro.js",
+    "luau-transformer.js",
+    "expo-module.config.json",
+    "ios/*.swift",
+    "ios/*.podspec",
+    "ios/UlanaCore.xcframework",
+    "android/build.gradle",
+    "android/src",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "peerDependencies": {
+    "@zobeli/ulana-react-native": "*",
+    "expo": "*",
+    "react": ">=19",
+    "react-native": ">=0.80"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@zobeli/ulana-react-native": "workspace:*",
+    "expo": "~57.0.29",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-web": "^0.21.2",
+    "typescript": "~6.0.3"
+  },
+  "keywords": [
+    "ulana",
+    "luau",
+    "react-native",
+    "expo",
+    "generative-ui"
+  ],
+  "homepage": "https://github.com/zobeli-dev/ulana/blob/main/docs/react-native.md#views-on-the-device",
+  "publishConfig": {
+    "access": "public"
+  }
+}
