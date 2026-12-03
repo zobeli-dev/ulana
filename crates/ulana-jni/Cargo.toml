@@ -1,0 +1,16 @@
+[package]
+name = "ulana-jni"
+description = "JNI bindings to the Ulana runtime, for Android."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "ulana_jni"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ulana-ffi = { path = "../ulana-ffi" }
+jni = "0.21"

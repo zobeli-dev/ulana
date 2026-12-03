@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.zobeli.ulana'
+version = '0.1.0'
+
+// The Rust runtime, built by scripts/build-android.sh from the repository
+// root. It is in the npm package; in a clone it has to be built once.
+def runtime = file('src/main/jniLibs/arm64-v8a/libulana_jni.so')
+if (!runtime.exists()) {
+  throw new GradleException(
+    "[UlanaLocal] ${runtime} is missing. In a clone of https://github.com/zobeli-dev/ulana, run scripts/build-android.sh first."
+  )
+}
+
+android {
+  namespace "dev.zobeli.ulana.local"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}

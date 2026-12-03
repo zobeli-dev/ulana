@@ -1,6 +1,6 @@
 # Publishing
 
-For maintainers. Ulana ships as four things: the `ulana` and `ulana-cli` crates on crates.io, `@zobeli/ulana-react-native` on npm, and the `Ulana` Swift package through git tags. The versions move together; this guide uses `0.1.0`.
+For maintainers. Ulana ships as five things: the `ulana` and `ulana-cli` crates on crates.io, `@zobeli/ulana-react-native` and `@zobeli/ulana-react-native-local` on npm, and the `Ulana` Swift package through git tags. The versions move together; this guide uses `0.1.0`.
 
 ## Before every release
 
@@ -9,9 +9,10 @@ git checkout main && git pull
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
 swift test
 (cd packages/react-native && bun run typecheck && bun test)
+(cd packages/react-native-local && bun run typecheck && bun test)
 ```
 
-Set the version in `Cargo.toml` (`[workspace.package] version`, and the `version` on `ulana-cli`'s `ulana` dependency) and in `packages/react-native/package.json`. Merge that change first.
+Set the version in `Cargo.toml` (`[workspace.package] version`, and the `version` on `ulana-cli`'s `ulana` dependency), in `packages/react-native/package.json`, and in `packages/react-native-local/package.json` (and its `android/build.gradle`). Merge that change first.
 
 ## crates.io
 
@@ -28,7 +29,7 @@ cargo publish -p ulana --dry-run && cargo publish -p ulana
 cargo publish -p ulana-cli --dry-run && cargo publish -p ulana-cli
 ```
 
-`ulana-cli`'s dry run fails until that version of `ulana` is on crates.io, so run it after the first publish. `ulana-ffi` is not published (`publish = false`).
+`ulana-cli`'s dry run fails until that version of `ulana` is on crates.io, so run it after the first publish. `ulana-ffi` and `ulana-jni` are not published (`publish = false`).
 
 ## npm
 
@@ -44,6 +45,15 @@ Each release:
 ```sh
 cd packages/react-native
 npm pack --dry-run     # check the files: src, README.md, LICENSE, package.json
+npm publish --access public
+```
+
+`@zobeli/ulana-react-native-local` carries the runtime built for iOS and Android, so build both first, in release mode:
+
+```sh
+scripts/build-xcframework.sh && scripts/build-android.sh
+cd packages/react-native-local
+npm pack --dry-run     # check that ios/UlanaCore.xcframework and android/src/main/jniLibs are in it
 npm publish --access public
 ```
 
@@ -66,4 +76,4 @@ npm publishes in stages: `npm publish` uploads the version for review, and it go
 
 ## After a release
 
-Check that each one installs from a fresh project: `cargo add ulana`, `cargo install ulana-cli`, `npm install @zobeli/ulana-react-native`, and a Swift package with `.package(url: "https://github.com/zobeli-dev/ulana", from: "<version>")`. When the minimum version changes, update the `from:` lines in `README.md` and `docs/swift.md`.
+Check that each one installs from a fresh project: `cargo add ulana`, `cargo install ulana-cli`, `npm install @zobeli/ulana-react-native @zobeli/ulana-react-native-local` (and `npx expo run:ios` in a fresh Expo app), and a Swift package with `.package(url: "https://github.com/zobeli-dev/ulana", from: "<version>")`. When the minimum version changes, update the `from:` lines in `README.md` and `docs/swift.md`.

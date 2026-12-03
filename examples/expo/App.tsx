@@ -1,24 +1,29 @@
 // Draws the views `ulana serve` runs, with a chat that asks a model to
 // change them. Saving a .luau file by hand changes the screen too; either
-// way the view keeps its state.
+// way the view keeps its state. In a development build (npx expo run:ios or
+// run:android) a Device switch runs the same views on the phone instead.
 //
 //   cargo run -p ulana-cli -- serve examples/views --edit --block calendar --action send --image https://picsum.photos/
 //   cd examples/expo && bun run web
 //
 // Settings are in .env (see .env.example).
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { UlanaView, defaultTheme, useServerView, useServerViews } from "@zobeli/ulana-react-native";
 import type { CustomBlockProps, Json } from "@zobeli/ulana-react-native";
+import { UlanaLocalView, isLocalAvailable } from "@zobeli/ulana-react-native-local";
 
 import { Chat } from "./src/Chat";
+import { DEVICE_VIEWS, HOST, saved } from "./src/device";
 import { ionicons } from "./src/icons";
 import { SERVER, getHost, putSource, type HostInfo } from "./src/server";
 
 const theme = defaultTheme;
+/** Whether this build has the runtime, so views can run on the device. */
+const LOCAL = isLocalAvailable();
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Where a new view starts. */
@@ -48,6 +53,8 @@ function Example() {
   const host = useHost();
   const [picked, setPicked] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
+  const [onDevice, setOnDevice] = useState(false);
+  const [devicePick, setDevicePick] = useState(DEVICE_VIEWS[0]!.name);
   const name = picked && views.names.includes(picked) ? picked : (views.names[0] ?? picked);
   const live = useServerView(SERVER, name);
   const [failed, setFailed] = useState<string | null>(null);
@@ -82,20 +89,49 @@ function Example() {
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Ulana</Text>
           <View style={styles.server}>
-            <View style={[styles.dot, { backgroundColor: views.offline ? theme.tones.danger.fg : theme.tones.success.fg }]} />
+            <View
+              style={[styles.dot, { backgroundColor: views.offline && !onDevice ? theme.tones.danger.fg : theme.tones.success.fg }]}
+            />
             <Text style={styles.caption} numberOfLines={1}>
-              {SERVER}
+              {onDevice ? "On this device" : SERVER}
             </Text>
           </View>
         </View>
-        {!wide ? (
+        {LOCAL ? (
+          <View style={styles.switch} accessibilityRole="radiogroup">
+            {(["Server", "Device"] as const).map((label) => {
+              const on = (label === "Device") === onDevice;
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setOnDevice(label === "Device")}
+                  style={[styles.switchItem, on && styles.switchItemOn]}
+                >
+                  <Text style={[styles.tabText, on && styles.tabTextOn]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {!wide && !onDevice ? (
           <Pressable accessibilityRole="button" onPress={() => setChatOpen(!chatOpen)} style={styles.headButton}>
             <Text style={styles.headButtonText}>{chatOpen ? "Hide chat" : "Chat"}</Text>
           </Pressable>
         ) : null}
       </View>
 
-      {views.offline ? (
+      {onDevice ? (
+        <>
+          <Tabs names={DEVICE_VIEWS.map((v) => v.name)} value={devicePick} onChange={setDevicePick} />
+          <View style={styles.main}>
+            <OnDevice name={devicePick} />
+          </View>
+        </>
+      ) : null}
+
+      {!onDevice && views.offline ? (
         <View style={styles.inset}>
           <Notice tone="danger" title="Cannot reach ulana serve">
             {`${views.offline}\n\nStart it with:\ncargo run -p ulana-cli -- serve examples/views --edit --block calendar --action send --image https://picsum.photos/`}
@@ -103,31 +139,103 @@ function Example() {
         </View>
       ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={styles.tabsBar}>
-        {views.names.map((v) => (
-          <Pressable
-            key={v}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: v === name }}
-            onPress={() => setPicked(v)}
-            style={[styles.tab, v === name && styles.tabOn]}
-          >
-            <Text style={[styles.tabText, v === name && styles.tabTextOn]}>{v}</Text>
-          </Pressable>
-        ))}
-        {host?.edit ? (
-          <Pressable accessibilityRole="button" onPress={() => void newView()} style={[styles.tab, styles.tabNew]}>
-            <Text style={styles.tabText}>+ New view</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
+      {!onDevice ? (
+        <>
+          <Tabs names={views.names} value={name} onChange={setPicked}>
+            {host?.edit ? (
+              <Pressable accessibilityRole="button" onPress={() => void newView()} style={[styles.tab, styles.tabNew]}>
+                <Text style={styles.tabText}>+ New view</Text>
+              </Pressable>
+            ) : null}
+          </Tabs>
 
-      <View style={[styles.main, wide && { flexDirection: "row" }]}>
-        <Live live={live} failed={failed} />
-        {wide || chatOpen ? chat : null}
-      </View>
+          <View style={[styles.main, wide && { flexDirection: "row" }]}>
+            <Live live={live} failed={failed} />
+            {wide || chatOpen ? chat : null}
+          </View>
+        </>
+      ) : null}
     </View>
   );
+}
+
+function Tabs({
+  names,
+  value,
+  onChange,
+  children,
+}: {
+  names: string[];
+  value: string | null;
+  onChange: (name: string) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={styles.tabsBar}>
+      {names.map((v) => (
+        <Pressable
+          key={v}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: v === value }}
+          onPress={() => onChange(v)}
+          style={[styles.tab, v === value && styles.tabOn]}
+        >
+          <Text style={[styles.tabText, v === value && styles.tabTextOn]}>{v}</Text>
+        </Pressable>
+      ))}
+      {children}
+    </ScrollView>
+  );
+}
+
+/**
+ * Runs a bundled view on the device: no server, the same sandbox and checks.
+ * Saving its .luau file while Fast Refresh runs swaps the script in place.
+ */
+function OnDevice({ name }: { name: string }) {
+  const view = DEVICE_VIEWS.find((v) => v.name === name) ?? DEVICE_VIEWS[0]!;
+  const [said, onHostAction] = useHostToast();
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <UlanaLocalView
+          key={view.name}
+          source={view.source}
+          data={view.data}
+          host={HOST}
+          state={saved.get(view.name)}
+          onState={(s) => saved.set(view.name, s)}
+          theme={theme}
+          onHostAction={onHostAction}
+          blocks={{ calendar: CalendarBlock }}
+          icons={ionicons}
+        />
+      </ScrollView>
+      <Toast said={said} />
+    </View>
+  );
+}
+
+/** Shows what a host action would send, for three seconds. */
+function useHostToast(): [string | null, (action: string, value: Json) => void] {
+  const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), 3000);
+    return () => clearTimeout(t);
+  }, [said]);
+  const onHostAction = useCallback((action: string, value: Json) => {
+    setSaid(`${action}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
+  }, []);
+  return [said, onHostAction];
+}
+
+function Toast({ said }: { said: string | null }) {
+  return said ? (
+    <View style={styles.toast} accessibilityLiveRegion="polite">
+      <Text style={styles.toastText}>{`Host action · ${said}`}</Text>
+    </View>
+  ) : null;
 }
 
 type LiveState = ReturnType<typeof useServerView>;
@@ -136,17 +244,7 @@ type LiveState = ReturnType<typeof useServerView>;
 function Live({ live, failed }: { live: LiveState; failed: string | null }) {
   const { snapshot, send } = live;
   const offline = live.offline ?? failed;
-  const [said, setSaid] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!said) return;
-    const t = setTimeout(() => setSaid(null), 3000);
-    return () => clearTimeout(t);
-  }, [said]);
-
-  const onHostAction = useCallback((action: string, value: Json) => {
-    setSaid(`${action}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
-  }, []);
+  const [said, onHostAction] = useHostToast();
 
   return (
     <View style={{ flex: 1 }}>
@@ -167,11 +265,7 @@ function Live({ live, failed }: { live: LiveState; failed: string | null }) {
         ) : null}
         {snapshot && snapshot.logs.length > 0 ? <Logs lines={snapshot.logs} /> : null}
       </ScrollView>
-      {said ? (
-        <View style={styles.toast} accessibilityLiveRegion="polite">
-          <Text style={styles.toastText}>{`Host action · ${said}`}</Text>
-        </View>
-      ) : null}
+      <Toast said={said} />
     </View>
   );
 }
@@ -246,6 +340,9 @@ const styles = StyleSheet.create({
   server: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   caption: { fontSize: 13, lineHeight: 18, color: theme.tones.muted.fg, flexShrink: 1 },
+  switch: { flexDirection: "row", borderRadius: 18, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border },
+  switchItem: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, justifyContent: "center" },
+  switchItemOn: { backgroundColor: theme.colors.ink },
   headButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
   headButtonText: { fontSize: 15, color: theme.tones.accent.fg, fontWeight: "500" },
   tabsBar: { flexGrow: 0 },

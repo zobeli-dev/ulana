@@ -14,6 +14,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@zobeli/ulana-react-native": "workspace:*",
+    "@zobeli/ulana-react-native-local": "workspace:*",
     "expo": "~57.0.29",
     "expo-secure-store": "~57.0.4",
     "expo-status-bar": "~57.0.1",

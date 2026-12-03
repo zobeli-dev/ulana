@@ -2,7 +2,8 @@
 # Build UlanaCore.xcframework: the Rust runtime (crates/ulana-ffi) as a static
 # library for iPhone, the iOS simulator (Apple silicon and Intel), and macOS,
 # with its C header, into packages/swift-local, where the UlanaLocal package
-# uses it to run views on the device.
+# uses it to run views on the device, and into packages/react-native-local/ios
+# for the React Native package's Expo module.
 #
 #   scripts/build-xcframework.sh            # release build
 #   scripts/build-xcframework.sh --debug    # faster to build, larger
@@ -50,3 +51,8 @@ done
 xcodebuild -create-xcframework "${args[@]}" -output "$out" >/dev/null
 echo "wrote $out"
 du -sh "$out"/*/libulana_ffi.a
+
+rn=packages/react-native-local/ios/UlanaCore.xcframework
+rm -rf "$rn"
+cp -R "$out" "$rn"
+echo "wrote $rn"

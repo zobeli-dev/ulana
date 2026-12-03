@@ -9,7 +9,7 @@ cargo run -p ulana-cli -- serve examples/views --edit --block calendar --action 
 # in another terminal
 cd examples/expo
 cp .env.example .env
-bun run web        # or: bun run ios, bun run android (Expo Go works; no native modules)
+bun run web        # or: bun run ios, bun run android (Expo Go works for the server views)
 ```
 
 `.env` sets where the server is (`EXPO_PUBLIC_ULANA_URL`, default `http://127.0.0.1:8790`, or `http://10.0.2.2:8790` on the Android emulator) and the model (`EXPO_PUBLIC_ULANA_MODEL`, default `z-ai/glm-5.3-flash`). Restart Expo after changing it. For a phone on the same network, serve with `--bind 0.0.0.0:8790` and set the URL to this machine's address.
@@ -22,6 +22,19 @@ bun run web        # or: bun run ios, bun run android (Expo Go works; no native 
 4. Each change shows its time and cost, and Undo puts the old script back.
 
 `+ New view` adds an empty view for the chat to build. The server only takes scripts when it runs with `--edit`; without it the chat says so. Changes are written into the served folder, so `git checkout examples/views` puts the examples back.
+
+## Views on the device
+
+A development build also runs the views on the phone, with no server, through `@zobeli/ulana-react-native-local`. Build the runtime once from the repository root, then the app:
+
+```sh
+scripts/build-xcframework.sh     # iOS
+scripts/build-android.sh         # Android (needs the NDK and cargo-ndk)
+cd examples/expo
+npx expo run:ios                 # or: npx expo run:android
+```
+
+A **Server / Device** switch shows in the header. Device runs `agenda`, `counter`, `todo`, and `weather` from [`examples/views`](../views), bundled into the app ([`src/device.ts`](src/device.ts)). Save one of those files and Fast Refresh swaps the script in the running view, which keeps its state. The chat still changes views on the server.
 
 ## Also
 

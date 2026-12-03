@@ -5,6 +5,8 @@
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
-    "platforms": ["ios", "android", "web"]
+    "platforms": ["ios", "android", "web"],
+    "ios": { "bundleIdentifier": "dev.zobeli.ulana.example", "supportsTablet": true },
+    "android": { "package": "dev.zobeli.ulana.example" }
   }
 }

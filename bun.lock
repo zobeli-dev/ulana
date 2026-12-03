@@ -43,6 +43,28 @@
         "react-native": ">=0.80",
       },
     },
+    "packages/react-native-local": {
+      "name": "@zobeli/ulana-react-native-local",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "^1.2.0",
+        "@types/react": "^19.2.0",
+        "@types/react-dom": "^19.2.0",
+        "@zobeli/ulana-react-native": "workspace:*",
+        "expo": "~57.0.29",
+        "react": "19.2.3",
+        "react-dom": "19.2.3",
+        "react-native": "0.86.3",
+        "react-native-web": "^0.21.2",
+        "typescript": "~6.0.3",
+      },
+      "peerDependencies": {
+        "@zobeli/ulana-react-native": "*",
+        "expo": "*",
+        "react": ">=19",
+        "react-native": ">=0.80",
+      },
+    },
   },
   "packages": {
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
@@ -308,6 +330,8 @@
     "@xmldom/xmldom": ["@xmldom/xmldom@0.8.15", "", {}, "sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA=="],
 
     "@zobeli/ulana-react-native": ["@zobeli/ulana-react-native@workspace:packages/react-native"],
+
+    "@zobeli/ulana-react-native-local": ["@zobeli/ulana-react-native-local@workspace:packages/react-native-local"],
 
     "abort-controller": ["abort-controller@3.0.0", "", { "dependencies": { "event-target-shim": "^5.0.0" } }, "sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg=="],
 
